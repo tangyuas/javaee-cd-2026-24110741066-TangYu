@@ -18,6 +18,10 @@ import java.sql.SQLException;
  *
  * <p>MySQL 8 的 DDL 使用 {@code CREATE TABLE IF NOT EXISTS}，因此重复启动是幂等的。
  * 生产环境可把 {@code db.init} 设为 {@code false}，改由 DBA 手工执行脚本。</p>
+ *
+ * <p>本类只执行建表脚本，脚本中是 7 张学习数据表（会话、消息、路线、题集、成绩、主题掌握度、
+ * 学习事件），<strong>没有用户表 / 账号表</strong>，不创建、不初始化任何用户、角色或登录数据。
+ * 项目定位是单用户本地学习工作台，按需求规格说明书 §1.2 不做注册登录。</p>
  */
 @Component
 public class DatabaseInitializer implements InitializingBean {

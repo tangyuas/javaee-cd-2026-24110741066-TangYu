@@ -124,3 +124,34 @@ Get-ChildItem -Recurse -File src,pom.xml,db | Select-String -Pattern ('jak' + 'a
 - 不要在 `pom.xml` 中引入 Spring Boot parent、Jakarta API 或 Tomcat 10+ 依赖。
 - 升级 Struts/Spring 时只能在 2.5.x / 5.3.x 线内做安全补丁，不能跨到 6+/7+ 或 6.x。
 - MySQL 8 的 `utf8mb4_0900_ai_ci` 与 MySQL 5.7 不兼容；本课程固定 MySQL 8。
+
+## 7. 开发环境的具体版本号与配置要点
+
+### 7.1 实机版本
+
+| 环境 | 操作系统 | JDK | Tomcat | MySQL | 构建工具 | 验证记录 |
+|---|---|---|---|---|---|---|
+| 配对部署验证机（搭档独立部署，见 README §十二） | Windows 11 | JDK 11 | Apache Tomcat **9.0.124** | **8.0.33** | Maven Wrapper 3.10.0 | 2026-12-23 按 Deploy.md 跑通"路线 → 测验判分"闭环 |
+| 自动化测试运行时（`mvnw test`，test 作用域） | — | 编译目标 Java 8（字节码 `major version: 52`） | 嵌入式 Tomcat **9.0.98** | H2 **2.2.224**（`MODE=MySQL`） | Maven Wrapper 3.10.0 | 2026-12-30 本机 `./mvnw -o test` 实测 9 个用例全部通过 |
+| 本机开发 IDE（见 README §2.5） | Windows | 运行基线 JDK 8/11 | — | — | — | IntelliJ IDEA 2023.2 + 通义灵码 v2.5.4 |
+
+> 说明：`pom.xml` 依赖中的版本号是确定的（见 §1）；Tomcat 写为 `9.0.x` 是因为它由部署环境提供、不随 WAR 打包。
+> 实际验证过的外部容器版本是 **9.0.124**，测试内嵌容器是 **9.0.98**；两者都是 `javax.servlet` 命名空间。
+> 2026-12-30 的复测构建机使用 JDK 27 作为编译 JDK，`jdk9-plus` profile 强制 `--release 8`，`javap` 实测 `major version: 52`；
+> 这只是编译期约束的验证，**部署运行仍须 JDK 8 或 11 + Tomcat 9.0.x**。
+
+### 7.2 配置要点
+
+| 配置项 | 位置 | 取值 / 说明 |
+|---|---|---|
+| `JAVA_HOME` | 系统环境变量 | 指向 JDK 8 或 JDK 11；Tomcat 的 `startup.bat` / `startup.sh` 依赖它 |
+| `CATALINA_HOME` | 系统环境变量 | 指向 Apache Tomcat 9.0.x（实测 9.0.124）目录；`deploy/start.cmd` 会校验 |
+| HTTP 端口 / 编码 | `%CATALINA_HOME%\conf\server.xml` 的 `<Connector>` | `port="8080"`，建议 `URIEncoding="UTF-8"` |
+| 上下文路径 | WAR 文件名 `target/learning-assistant.war` | 部署为 `http://localhost:8080/learning-assistant/`；改名为 `ROOT.war` 则部署在根路径（前端全部用相对路径） |
+| 数据库连接 | `setenv.bat` / `setenv.sh` 或 JVM `-D` 参数 | `DB_URL`、`DB_USERNAME`、`DB_PASSWORD`、`DB_DRIVER`；优先级 JVM 系统属性 > 环境变量 > `app.properties` |
+| 建库建账号 | `db/mysql/init.sql`（root 执行一次） | 库 `learning_assistant`（`utf8mb4` / `utf8mb4_0900_ai_ci`），账号 `learning / learning123`（`localhost` 与 `127.0.0.1`） |
+| 建表开关 | `DB_INIT`、`DB_SCHEMA`（默认 `true` / `classpath:db/mysql/schema.sql`） | 启动时 `DatabaseInitializer` 执行 7 张表的 `CREATE TABLE IF NOT EXISTS`；生产可设 `DB_INIT=false` 由 DBA 手工建表 |
+| 时区 | `APP_TIME_ZONE`（默认 `Asia/Shanghai`） | 时间列统一 `BIGINT` epoch 毫秒，自然日与周按该时区折算 |
+| AI 模型 | `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`、`AI_TIMEOUT_SECONDS`、`AI_TEMPERATURE` | 密钥只放在 `setenv` 或环境变量中，不提交到仓库；`AI_API_KEY` 为空即本地演示模式 |
+| 日志 | `%CATALINA_HOME%\logs\catalina.*.log`、`%CATALINA_HOME%\logs\learning-assistant.log` | 应用日志由 `log4j2.xml` 配置 |
+| 健康检查 | `GET http://localhost:8080/learning-assistant/api/health` | 返回 `data.status=ok` 即部署成功；`deploy/start.cmd` 轮询该地址 |

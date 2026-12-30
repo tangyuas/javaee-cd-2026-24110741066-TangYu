@@ -271,13 +271,36 @@
   - **不采纳**：评语未要求、但可以做的"重写历史提交 / 补造分步提交" —— 属于伪造提交时序（课程一票否决项），明确不做；改为在后续真实改动中按规范分次提交。
 - **对应文件**：`README.md`、`AI_LOG.md`
 
+### AI-017 第 2 版评语复核：实测验证与文档口径校正
+
+- **时间**：2026-12-30
+- **工具**：CC（Claude Code）
+- **目的**：回应平台第 2 版评语（采样提交 `7d9c011`，进度"实现起步"）；用命令与实测结果逐条复核，修正上一轮遗留的过期表述
+- **提示要点**：每条评语都给出可复现的命令与文件位置；已被上一轮解决的问题不再重复改代码，只补强证据；文档里的分支名与提交号必须与 `git` 实际状态一致
+- **产出摘要**：`docs/BASELINE.md` 新增 §7（实机版本号与配置要点）；`DatabaseInitializer` 类注释补"无用户表"说明；架构设计说明书 §3.1 增"控制层技术选型说明"；接口清单 §3.1 补 `/api/health` 实现位置；README §15.1 与本文"提交对应关系说明"按真实提交校正
+- **采纳与修改**：
+  - **实测证据（2026-12-30，`./mvnw -o test`）**：9 个用例全部通过——`BaselineComplianceTest` 4、`DemoContentTest` 2、`LearningApiIntegrationTest` 3；`LearningApiIntegrationTest` 断言 `GET /api/health` 返回 `ok=true`、`data.status=ok`、`data.ai.mode=demo`，`GET /api/bootstrap` 返回统计与会话列表；`javap` 实测字节码 `major version: 52`；
+  - **再次核实为误报（保留证据，不改业务代码）**：
+    1. "`DatabaseInitializer.java` 仍保留用户表初始化逻辑" —— 该类只调用 `ScriptUtils.executeSqlScript` 执行 `db/mysql/schema.sql`；`grep "CREATE TABLE" db/` 只有 `chat_session`、`chat_message`、`study_plan`、`quiz_set`、`quiz_attempt`、`topic_progress`、`learning_event` 7 张表，无 `user` / `account` 表；本轮只在类注释中写明这一点；
+    2. "`controller` 包同时存在 `@Controller`" —— `src/main/java/.../controller` 目录不存在，主代码中 `@Controller` 只出现在 `ai/DemoContent.java:267-269` 的演示题干字符串里；控制层 9 个类全部是 `action` 包下的 Struts Action，`struts.xml` 无 Spring MVC 路由；
+    3. "`/api/health` 仍未实现" —— `action/HealthAction.java` 存在，`struts.xml:23` 有 `<action name="health" class="healthAction"/>`，本轮实测通过；
+    4. "AI-002 仍被截断" —— `AI_LOG.md` 中 AI-002 为完整条目（含采纳方案、5 项未采纳备选及理由、语言级别/JSON 库/基线守卫 3 项修改）；
+    5. "前端技术栈/业务层与持久层未补全" —— README §2.2 已有"控制层 / 业务层 / 持久层（数据访问）"三行，分别写明 Struts Action、Spring `@Service`、Spring `JdbcTemplate`（未用 MyBatis / JPA）；
+    6. "部署说明分散、`API.md` 缺失" —— 根目录 `API.md`（9 个接口 + PowerShell/curl 示例）存在；README §六 开头已有"部署文档分工"表（`Deploy.md` 唯一权威、README 最短路径、`deploy/README.md` 只讲脚本）；
+  - **核实属实并修正**：
+    1. 分支现状表述过期 —— README §15.1 原写"`main` = `2fe9fca`、`docs/final-materials` 待合入"，实际远程只有 `main`（`7d9c011` 已含全部文档），本地另有未推送的备份分支 `backup-before-identity-fix`；已改为真实状态；
+    2. 提交号写错 —— 本文"提交对应关系说明"原写 `3b024cd` 与分支 `docs/final-materials`，实际文档提交为 `7d9c011`（在 `main` 上）；已更正；
+    3. `BASELINE.md` 只有 `Tomcat 9.0.x` 泛称 —— 新增 §7：实机验证 Tomcat 9.0.124 / MySQL 8.0.33 / JDK 11，测试内嵌 Tomcat 9.0.98 / H2 2.2.224，并列出 11 项配置要点；
+  - **不采纳**：改写历史提交信息或拆造多次提交（伪造提交时序），维持上一轮结论。
+- **对应文件**：`docs/BASELINE.md`、`docs/设计/架构设计说明书.md`、`docs/设计/接口清单.md`、`README.md`、`src/main/java/com/example/learningassistant/config/DatabaseInitializer.java`、`AI_LOG.md`
+
 ---
 
 ## 提交对应关系说明
 
 - `2fe9fca`（`重新提交期末大作业`，`main`）：课程基线代码、SQL、原有 README / API / Deploy / BASELINE 文档。
-- `3b024cd`（`docs(project): 补充需求、架构、数据库文档与 AI 协作记录`，分支 `docs/final-materials`）：`AI_LOG.md` 的 AI-001 ～ AI-014、`docs/需求/需求规格说明书.md`、`docs/设计/*`、README 技术栈与 AI 声明。
-- 本轮（AI-015、AI-016）：README 分支/提交规范与部署分工、AI_LOG 扩写 AI-002 与新增 AI-015、AI-016，提交信息为 `docs(project): …`。
+- `7d9c011`（`docs(project): 补充需求、架构、数据库设计文档与 AI 协作记录`，`main`）：`AI_LOG.md` 的 AI-001 ～ AI-016、`docs/需求/需求规格说明书.md`、`docs/设计/*`、README 技术栈、分支与提交规范、部署文档分工。
+- 后续轮次（AI-017 起）以 `docs(project): …` 等规范格式提交，具体哈希见 `git log`。
 - 每条记录的「对应文件」列可直接定位到仓库中的代码与文档；早期实验阶段的分步提交见各次实验报告所附截图。
 
 ## 声明

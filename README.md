@@ -461,7 +461,7 @@ JDBC URL 缺少 `allowPublicKeyRetrieval=true`，使用 `app.properties` 里的�
 | `fix/<问题>` | 缺陷修复 | 开 PR 合入 `dev` |
 
 - 合并方式：功能分支 → PR →（自查 + 测试通过）→ 合入 `dev`；节点验收后 `dev` → PR → `main`；合并后删除源分支。
-- **当前仓库状态**：`main` = 课程基线 + 期末提交 `2fe9fca`；`docs/final-materials` = 本轮过程文档（`AI_LOG.md`、`docs/需求/`、`docs/设计/`、README 更新），通过 PR 合入 `main`。
+- **当前仓库状态（2026-12-30 核对）**：远程只有 `main` 一个分支，最新提交为 `7d9c011`（`docs(project): 补充需求、架构、数据库设计文档与 AI 协作记录`），已包含课程基线代码、`AI_LOG.md`、`docs/需求/`、`docs/设计/` 与 README 更新；`dev` 分支自后续迭代起按需从 `main` 创建，功能/文档/修复分支先合入 `dev`，节点验收后再合入 `main`。本地另有一个未推送的备份分支 `backup-before-identity-fix`（与 `main` 的文档提交内容相同，仅作回滚备份，不参与合并）。
 
 ### 15.2 提交信息规范
 
